@@ -729,6 +729,22 @@ class CloudTart_Support_Admin {
         );
 
         add_settings_field(
+            'enable_digits_speed',
+            __('Digits plugin — speed pack', 'cloudtart-support'),
+            [$this, 'render_enable_digits_speed_field'],
+            'cloudtart-plugins',
+            'cloudtart_plugins_section'
+        );
+
+        add_settings_field(
+            'digits_speed_options',
+            __('Digits speed pack options', 'cloudtart-support'),
+            [$this, 'render_digits_speed_options_field'],
+            'cloudtart-plugins',
+            'cloudtart_plugins_section'
+        );
+
+        add_settings_field(
             'enable_dokan_fix',
             __('Dokan Multivendor plugin — coupon fix', 'cloudtart-support'),
             [$this, 'render_enable_dokan_fix_field'],
@@ -954,6 +970,14 @@ class CloudTart_Support_Admin {
         // فعال/غیرفعال کردن درگاه ایران پیامک برای Digits
         $settings['enable_digits_iranpayamak'] = isset($settings['enable_digits_iranpayamak']) && $settings['enable_digits_iranpayamak'] === '1' ? '1' : '0';
         
+        // بسته‌ی سرعت Digits. زیرگزینه‌ها حتی وقتی ماژول خاموش است نگه داشته می‌شوند.
+        $settings['enable_digits_speed'] = isset($settings['enable_digits_speed']) && $settings['enable_digits_speed'] === '1' ? '1' : '0';
+        $settings['digits_speed_localize'] = isset($settings['digits_speed_localize']) && $settings['digits_speed_localize'] === '0' ? '0' : '1';
+        $settings['digits_speed_block_updates'] = isset($settings['digits_speed_block_updates']) && $settings['digits_speed_block_updates'] === '0' ? '0' : '1';
+        $settings['digits_speed_font'] = isset($settings['digits_speed_font']) && $settings['digits_speed_font'] === '1' ? '1' : '0';
+        $digits_speed_country = isset($settings['digits_speed_country']) ? strtoupper(trim((string) $settings['digits_speed_country'])) : '';
+        $settings['digits_speed_country'] = preg_match('/^[A-Z]{2}$/', $digits_speed_country) ? $digits_speed_country : '';
+
         // فعال/غیرفعال کردن فیکس Dokan
         $settings['enable_dokan_fix'] = isset($settings['enable_dokan_fix']) && $settings['enable_dokan_fix'] === '1' ? '1' : '0';
         
@@ -1517,6 +1541,84 @@ class CloudTart_Support_Admin {
         <?php if (!$is_digits_active): ?>
             <p class="description" style="color: #d63638;"><?php echo esc_html__('To enable this option, install and activate the "Digits — WordPress Mobile Number Signup and Login" plugin first.', 'cloudtart-support'); ?></p>
         <?php endif; ?>
+        <?php
+    }
+
+    /**
+     * نمایش فیلد فعال‌سازی بسته‌ی سرعت Digits
+     */
+    public function render_enable_digits_speed_field() {
+        $enabled = isset($this->plugins_settings['enable_digits_speed']) && $this->plugins_settings['enable_digits_speed'] === '1';
+        $is_digits_active = $this->is_digits_active();
+
+        // A disabled checkbox is not submitted: keep the saved preference while Digits is unavailable.
+        $hidden_value = !$is_digits_active && $enabled ? '1' : '0';
+        $disabled_attr = $is_digits_active ? '' : 'disabled';
+        $label_style = $is_digits_active ? '' : 'style="opacity: 0.6; cursor: not-allowed;"';
+        $build = defined('DIGITS_CLOUDTART_BUILD') ? DIGITS_CLOUDTART_BUILD : '';
+        ?>
+        <label class="ct-check" <?php echo $label_style; ?>>
+            <input type="hidden" name="cloudtart_plugins_settings[enable_digits_speed]" value="<?php echo esc_attr($hidden_value); ?>">
+            <input type="checkbox" id="cloudtart-enable-digits-speed" name="cloudtart_plugins_settings[enable_digits_speed]" value="1" <?php checked($enabled); ?> <?php echo $disabled_attr; ?>>
+            <span><?php echo esc_html__('Make the "Digits" plugin faster: local files instead of CDN requests, no blocking lookups', 'cloudtart-support'); ?></span>
+        </label>
+        <p class="description" <?php echo $label_style; ?>><?php echo esc_html__('Digits loads its phone-number library, fonts and example numbers from public CDNs on every page and looks up each new visitor\'s country on a third-party host. On servers with limited access to the international internet this makes pages and the login form slow. This option fixes that without editing the Digits plugin (Digits 8.x and 9.x).', 'cloudtart-support'); ?></p>
+        <?php if (!$is_digits_active): ?>
+            <p class="description" style="color: #d63638;"><?php echo esc_html__('To enable this option, install and activate the "Digits — WordPress Mobile Number Signup and Login" plugin first.', 'cloudtart-support'); ?></p>
+        <?php elseif ($build !== ''): ?>
+            <p class="description"><?php echo esc_html(sprintf(__('This site runs the CloudTart build of Digits (%s), which already contains local copies of these files. The options below then only add what the build does not do itself.', 'cloudtart-support'), $build)); ?></p>
+        <?php endif; ?>
+        <?php
+    }
+
+    /**
+     * گزینه‌های بسته‌ی سرعت Digits (فقط وقتی قابلیت فعال باشد)
+     */
+    public function render_digits_speed_options_field() {
+        $s = $this->plugins_settings;
+        $enabled = isset($s['enable_digits_speed']) && $s['enable_digits_speed'] === '1';
+        $localize = !isset($s['digits_speed_localize']) || $s['digits_speed_localize'] !== '0';
+        $block_updates = !isset($s['digits_speed_block_updates']) || $s['digits_speed_block_updates'] !== '0';
+        $font = isset($s['digits_speed_font']) && $s['digits_speed_font'] === '1';
+        $country = isset($s['digits_speed_country']) ? $s['digits_speed_country'] : '';
+        ?>
+        <p id="digits-speed-hint" class="description" <?php echo $enabled ? 'style="display:none"' : ''; ?>>
+            <?php echo esc_html__('To configure these options, first turn on "Digits plugin — speed pack".', 'cloudtart-support'); ?>
+        </p>
+        <div id="digits-speed-options" class="ct-suboptions" <?php echo $enabled ? '' : 'style="display:none"'; ?>>
+            <div class="ct-suboption">
+                <label class="ct-check">
+                    <input type="hidden" name="cloudtart_plugins_settings[digits_speed_localize]" value="0">
+                    <input type="checkbox" name="cloudtart_plugins_settings[digits_speed_localize]" value="1" <?php checked($localize); ?>>
+                    <span><?php echo esc_html__('Serve CDN files and fonts from this site', 'cloudtart-support'); ?></span>
+                </label>
+                <p class="description"><?php echo esc_html__('The phone-number library and example numbers (every page), and the jQuery Mask, charts and table libraries (Digits dashboard) come from copies bundled with this plugin instead of unpkg.com, cdnjs, jsDelivr and datatables.net. The Google Fonts request of the Digits form font is removed.', 'cloudtart-support'); ?></p>
+            </div>
+
+            <div class="ct-suboption">
+                <label class="ct-check">
+                    <input type="hidden" name="cloudtart_plugins_settings[digits_speed_block_updates]" value="0">
+                    <input type="checkbox" name="cloudtart_plugins_settings[digits_speed_block_updates]" value="1" <?php checked($block_updates); ?>>
+                    <span><?php echo esc_html__('Skip Digits update checks and limit the captcha wait', 'cloudtart-support'); ?></span>
+                </label>
+                <p class="description"><?php echo esc_html__('Digits update polling (administration only) is skipped; updates of Digits are delivered by CloudTart. The reCAPTCHA verification waits at most 8 seconds instead of one minute.', 'cloudtart-support'); ?></p>
+            </div>
+
+            <div class="ct-suboption">
+                <label class="ct-check">
+                    <input type="hidden" name="cloudtart_plugins_settings[digits_speed_font]" value="0">
+                    <input type="checkbox" name="cloudtart_plugins_settings[digits_speed_font]" value="1" <?php checked($font); ?>>
+                    <span><?php echo esc_html__('Use the IRANSans font in all Digits forms', 'cloudtart-support'); ?></span>
+                </label>
+                <p class="description"><?php echo esc_html__('The login, registration and account pages of Digits use IRANSans (loaded from this site) whatever font is selected in the Digits settings.', 'cloudtart-support'); ?></p>
+            </div>
+
+            <div class="ct-suboption">
+                <label for="cloudtart-digits-speed-country" class="ct-suboption__label"><?php echo esc_html__('Default country (ISO code)', 'cloudtart-support'); ?></label>
+                <input type="text" id="cloudtart-digits-speed-country" name="cloudtart_plugins_settings[digits_speed_country]" value="<?php echo esc_attr($country); ?>" maxlength="2" size="4" placeholder="IR" style="text-transform: uppercase;">
+                <p class="description"><?php echo esc_html__('Digits finds the visitor\'s country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection.', 'cloudtart-support'); ?></p>
+            </div>
+        </div>
         <?php
     }
 

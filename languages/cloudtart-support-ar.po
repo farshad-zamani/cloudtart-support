@@ -2804,3 +2804,59 @@ msgstr "فتح مشغّل الصوت"
 #: admin/class-admin.php:282
 msgid "Digits is configured to use the IranPayamak SMS gateway (1000), but the CloudTart gateway module is disabled. SMS verification codes cannot be sent through this gateway. Enable the module in Other Plugin Settings or select another gateway in Digits."
 msgstr "تم ضبط Digits لاستخدام بوابة رسائل IranPayamak (1000)، لكن وحدة هذه البوابة في CloudTart معطلة. لا يمكن إرسال رموز التحقق عبر هذه البوابة. فعّل الوحدة في إعدادات الإضافات الأخرى أو اختر بوابة أخرى في Digits."
+
+#: admin/class-admin.php
+msgid "Digits plugin — speed pack"
+msgstr "إضافة Digits — حزمة السرعة"
+
+#: admin/class-admin.php
+msgid "Digits speed pack options"
+msgstr "خيارات حزمة سرعة Digits"
+
+#: admin/class-admin.php
+msgid "Make the \"Digits\" plugin faster: local files instead of CDN requests, no blocking lookups"
+msgstr "اجعل إضافة «Digits» أسرع: ملفات محلية بدل طلبات CDN وبدون استعلامات معطِّلة"
+
+#: admin/class-admin.php
+msgid "Digits loads its phone-number library, fonts and example numbers from public CDNs on every page and looks up each new visitor's country on a third-party host. On servers with limited access to the international internet this makes pages and the login form slow. This option fixes that without editing the Digits plugin (Digits 8.x and 9.x)."
+msgstr "تحمّل Digits مكتبة أرقام الهاتف والخطوط والأرقام النموذجية من شبكات CDN عامة في كل صفحة، وتستعلم عن بلد كل زائر جديد من مضيف خارجي. على الخوادم ذات الوصول المحدود إلى الإنترنت الدولي يجعل هذا الصفحات ونموذج تسجيل الدخول بطيئة. يعالج هذا الخيار ذلك دون تعديل إضافة Digits نفسها (الإصدارات 8 و9)."
+
+#: admin/class-admin.php
+msgid "This site runs the CloudTart build of Digits (%s), which already contains local copies of these files. The options below then only add what the build does not do itself."
+msgstr "يستخدم هذا الموقع نسخة كلاود تارت من Digits (%s) التي تحتوي على نسخ محلية من هذه الملفات. تضيف الخيارات أدناه فقط ما لا تفعله النسخة بنفسها."
+
+#: admin/class-admin.php
+msgid "To configure these options, first turn on \"Digits plugin — speed pack\"."
+msgstr "لضبط هذه الخيارات، فعّل أولاً «إضافة Digits — حزمة السرعة»."
+
+#: admin/class-admin.php
+msgid "Serve CDN files and fonts from this site"
+msgstr "تقديم ملفات CDN والخطوط من هذا الموقع"
+
+#: admin/class-admin.php
+msgid "The phone-number library and example numbers (every page), and the jQuery Mask, charts and table libraries (Digits dashboard) come from copies bundled with this plugin instead of unpkg.com, cdnjs, jsDelivr and datatables.net. The Google Fonts request of the Digits form font is removed."
+msgstr "تُحمَّل مكتبة أرقام الهاتف والأرقام النموذجية (في كل صفحة) ومكتبات jQuery Mask والرسوم البيانية والجداول (لوحة Digits) من نسخ مرفقة بهذه الإضافة بدل unpkg.com وcdnjs وjsDelivr وdatatables.net. كما يُحذف طلب Google Fonts لخط نماذج Digits."
+
+#: admin/class-admin.php
+msgid "Skip Digits update checks and limit the captcha wait"
+msgstr "تخطّي فحص تحديثات Digits وتحديد مدة انتظار الكابتشا"
+
+#: admin/class-admin.php
+msgid "Digits update polling (administration only) is skipped; updates of Digits are delivered by CloudTart. The reCAPTCHA verification waits at most 8 seconds instead of one minute."
+msgstr "يتم تخطي الاستعلام التلقائي عن تحديثات Digits (في لوحة التحكم فقط)؛ تصل تحديثات Digits من كلاود تارت. ينتظر التحقق من reCAPTCHA 8 ثوانٍ كحد أقصى بدل دقيقة."
+
+#: admin/class-admin.php
+msgid "Use the IRANSans font in all Digits forms"
+msgstr "استخدام خط IRANSans في جميع نماذج Digits"
+
+#: admin/class-admin.php
+msgid "The login, registration and account pages of Digits use IRANSans (loaded from this site) whatever font is selected in the Digits settings."
+msgstr "تستخدم صفحات تسجيل الدخول والتسجيل والحساب في Digits خط IRANSans (محمّلاً من هذا الموقع) مهما كان الخط المختار في إعدادات Digits."
+
+#: admin/class-admin.php
+msgid "Default country (ISO code)"
+msgstr "البلد الافتراضي (رمز ISO)"
+
+#: admin/class-admin.php
+msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
+msgstr "عندما لا تعرف Digits بلد الزائر تستعلم عنه بطلب إضافي إلى مضيف خارجي، وقد يضيف ذلك عدة ثوانٍ إلى أول صفحة لكل زائر جديد. إدخال رمز (مثل IR) يجعل ذلك البلد افتراضياً، تماماً كاختيار بلد افتراضي في إعدادات Digits. يُستخدم فقط ما دام Digits بلا بلد افتراضي خاص به. اتركه فارغاً للإبقاء على الكشف التلقائي."

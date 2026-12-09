@@ -2911,3 +2911,59 @@ msgstr "Audioplayer öffnen"
 #: admin/class-admin.php:282
 msgid "Digits is configured to use the IranPayamak SMS gateway (1000), but the CloudTart gateway module is disabled. SMS verification codes cannot be sent through this gateway. Enable the module in Other Plugin Settings or select another gateway in Digits."
 msgstr "Digits ist für das SMS-Gateway IranPayamak (1000) konfiguriert, aber das CloudTart-Gateway-Modul ist deaktiviert. SMS-Bestätigungscodes können über dieses Gateway nicht gesendet werden. Aktivieren Sie das Modul unter „Einstellungen anderer Plugins“ oder wählen Sie in Digits ein anderes Gateway."
+
+#: admin/class-admin.php
+msgid "Digits plugin — speed pack"
+msgstr "Digits-Plugin — Geschwindigkeitspaket"
+
+#: admin/class-admin.php
+msgid "Digits speed pack options"
+msgstr "Optionen des Digits-Geschwindigkeitspakets"
+
+#: admin/class-admin.php
+msgid "Make the \"Digits\" plugin faster: local files instead of CDN requests, no blocking lookups"
+msgstr "Das Plugin „Digits“ beschleunigen: lokale Dateien statt CDN-Anfragen, keine blockierenden Abfragen"
+
+#: admin/class-admin.php
+msgid "Digits loads its phone-number library, fonts and example numbers from public CDNs on every page and looks up each new visitor's country on a third-party host. On servers with limited access to the international internet this makes pages and the login form slow. This option fixes that without editing the Digits plugin (Digits 8.x and 9.x)."
+msgstr "Digits lädt auf jeder Seite seine Rufnummern-Bibliothek, Schriften und Beispielnummern von öffentlichen CDNs und fragt das Land jedes neuen Besuchers bei einem Drittanbieter ab. Auf Servern mit eingeschränktem Zugang zum internationalen Internet machen Seiten und Anmeldeformular dadurch lange Ladezeiten. Diese Option behebt das, ohne das Digits-Plugin zu bearbeiten (Digits 8.x und 9.x)."
+
+#: admin/class-admin.php
+msgid "This site runs the CloudTart build of Digits (%s), which already contains local copies of these files. The options below then only add what the build does not do itself."
+msgstr "Diese Website verwendet den CloudTart-Build von Digits (%s), der lokale Kopien dieser Dateien bereits enthält. Die folgenden Optionen ergänzen nur, was der Build nicht selbst erledigt."
+
+#: admin/class-admin.php
+msgid "To configure these options, first turn on \"Digits plugin — speed pack\"."
+msgstr "Um diese Optionen einzustellen, aktivieren Sie zuerst „Digits-Plugin — Geschwindigkeitspaket“."
+
+#: admin/class-admin.php
+msgid "Serve CDN files and fonts from this site"
+msgstr "CDN-Dateien und Schriften von dieser Website ausliefern"
+
+#: admin/class-admin.php
+msgid "The phone-number library and example numbers (every page), and the jQuery Mask, charts and table libraries (Digits dashboard) come from copies bundled with this plugin instead of unpkg.com, cdnjs, jsDelivr and datatables.net. The Google Fonts request of the Digits form font is removed."
+msgstr "Die Rufnummern-Bibliothek und Beispielnummern (jede Seite) sowie die Bibliotheken jQuery Mask, Diagramme und Tabellen (Digits-Dashboard) kommen aus Kopien, die diesem Plugin beiliegen, statt von unpkg.com, cdnjs, jsDelivr und datatables.net. Die Google-Fonts-Anfrage der Digits-Formularschrift entfällt."
+
+#: admin/class-admin.php
+msgid "Skip Digits update checks and limit the captcha wait"
+msgstr "Digits-Updateprüfung überspringen und Wartezeit beim Captcha begrenzen"
+
+#: admin/class-admin.php
+msgid "Digits update polling (administration only) is skipped; updates of Digits are delivered by CloudTart. The reCAPTCHA verification waits at most 8 seconds instead of one minute."
+msgstr "Die automatische Abfrage von Digits-Updates (nur im Administrationsbereich) entfällt; Updates für Digits liefert CloudTart. Die reCAPTCHA-Prüfung wartet höchstens 8 Sekunden statt einer Minute."
+
+#: admin/class-admin.php
+msgid "Use the IRANSans font in all Digits forms"
+msgstr "Die Schrift IRANSans in allen Digits-Formularen verwenden"
+
+#: admin/class-admin.php
+msgid "The login, registration and account pages of Digits use IRANSans (loaded from this site) whatever font is selected in the Digits settings."
+msgstr "Die Anmelde-, Registrierungs- und Kontoseiten von Digits verwenden IRANSans (von dieser Website geladen), unabhängig von der in den Digits-Einstellungen gewählten Schrift."
+
+#: admin/class-admin.php
+msgid "Default country (ISO code)"
+msgstr "Standardland (ISO-Code)"
+
+#: admin/class-admin.php
+msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
+msgstr "Kennt Digits das Land eines Besuchers noch nicht, fragt es dieses mit einer zusätzlichen Anfrage bei einem Drittanbieter ab, was die erste Seite jedes neuen Besuchers um mehrere Sekunden verzögern kann. Die Eingabe eines Codes (z. B. IR) verwendet stattdessen dieses Land als Standard — genau wie die Wahl eines Standardlands in den Digits-Einstellungen. Wird nur angewendet, solange Digits kein eigenes Standardland hat. Leer lassen, um die automatische Erkennung beizubehalten."

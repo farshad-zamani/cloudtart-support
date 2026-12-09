@@ -168,6 +168,20 @@ jQuery(document).ready(function($) {
     $('body').on('change', '#cloudtart-enable-wc-audio-stream', updateWcAudioStreamVisibility);
     updateWcAudioStreamVisibility();
 
+    function updateDigitsSpeedVisibility() {
+        var $toggle = $('#cloudtart-enable-digits-speed');
+        if (!$toggle.length) {
+            return;
+        }
+
+        var enabled = $toggle.is(':checked');
+        $('#digits-speed-options').toggle(enabled);
+        $('#digits-speed-hint').toggle(!enabled);
+    }
+
+    $('body').on('change', '#cloudtart-enable-digits-speed', updateDigitsSpeedVisibility);
+    updateDigitsSpeedVisibility();
+
     $('body').on('change', '#cloudtart-wc-audio-theme', function() {
         var theme = $(this).val();
         $('.ct-theme-swatch').each(function() {

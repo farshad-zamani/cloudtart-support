@@ -24,6 +24,7 @@
 ### ماژول‌های ووکامرس و افزونه‌های جانبی (قابل فعال/غیرفعال‌سازی)
 - **پخش آنلاین فایل‌های صوتی ووکامرس** — فایل‌های صوتی خریداری‌شده در «دانلودها»ی حساب کاربری با پلیر اختصاصی (لیست پخش، تم روشن/تیره، پشتیبانی از جلو/عقب‌بردن) پخش می‌شوند؛ دانلود مستقیم در صورت تنظیم مسدود است و فایل از طریق لینک امضاشده‌ی موقت استریم می‌شود.
 - **درگاه پیامک IPPanel / ایران‌پیامک برای Digits**.
+- **بسته‌ی سرعت Digits** — بدون ویرایش خود Digits: کتابخانه‌ی شماره‌ی تلفن، شماره‌های نمونه و کتابخانه‌های پیشخوان از فایل‌های همراه افزونه بارگذاری می‌شوند (نه unpkg، cdnjs و jsDelivr)، درخواست Google Fonts فرم‌های Digits حذف می‌شود، تشخیص کشور از سرویس خارجی با کشور پیش‌فرض جایگزین می‌شود، انتظار تأیید reCAPTCHA محدود می‌شود و فونت ایران‌سنس (فایل‌های محلی) برای فرم‌های ورود و ثبت‌نام قابل انتخاب است. پیش‌فرض خاموش؛ برای Digits نسخه‌های ۸ و ۹.
 - **درگاه پیامک ایران‌پیامک (فراز اس‌ام‌اس) برای افزونه‌ی پیامک ووکامرس فارسی**.
 - **اصلاح کوپن در Dokan Multivendor**.
 - **ثبت درخواست‌های برداشت کیف پول FS WooCommerce Wallet به‌صورت سفارش**.
@@ -57,6 +58,7 @@ The secure link to CloudTart's support core (signed update delivery, version inv
 - Uptime checks, throttled PHP error logging and fatal error e-mail alerts.
 - Protected log files with view/download/clear from the dashboard.
 - Updates through the standard WordPress updater.
+- *Digits speed pack* (off by default): makes the stock Digits plugin faster without editing it — phone-number library, example numbers and dashboard libraries come from bundled local files instead of unpkg/cdnjs/jsDelivr, the Google Fonts request of the Digits forms is removed, the third-party IP-to-country lookup can be replaced by a default country, the reCAPTCHA wait is bounded, and IRANSans (local files) can be used in the Digits forms. For Digits 8.x and 9.x.
 - *Internal CDN / intranet mode* (all off by default) for national-network-only periods: redirect external libraries and fonts to bundled local copies, block undefined external assets, answer outbound server requests to foreign hosts instantly instead of hanging, while `.ir` domains, local addresses and allow-listed payment/SMS hosts keep working.
 - WooCommerce audio streaming player for purchased audio downloads (signed, expiring stream links; optional download blocking).
 - SMS gateways for Digits (IPPanel/IranPayamak) and Persian WooCommerce SMS (IranPayamak/FarazSMS), a Dokan coupon fix and FS Wallet withdrawals-as-orders.

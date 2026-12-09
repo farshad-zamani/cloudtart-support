@@ -2830,3 +2830,59 @@ msgstr "باز کردن پلیر صوتی"
 #: admin/class-admin.php:282
 msgid "Digits is configured to use the IranPayamak SMS gateway (1000), but the CloudTart gateway module is disabled. SMS verification codes cannot be sent through this gateway. Enable the module in Other Plugin Settings or select another gateway in Digits."
 msgstr "درگاه پیامک Digits روی ایران‌پیامک (۱۰۰۰) تنظیم شده، اما ماژول این درگاه در کلادتارت خاموش است. کدهای تأیید پیامکی از طریق این درگاه ارسال نمی‌شوند. ماژول را در «تنظیمات سایر افزونه‌ها» روشن کنید یا در Digits درگاه دیگری انتخاب کنید."
+
+#: admin/class-admin.php
+msgid "Digits plugin — speed pack"
+msgstr "افزونه Digits — بسته‌ی سرعت"
+
+#: admin/class-admin.php
+msgid "Digits speed pack options"
+msgstr "گزینه‌های بسته‌ی سرعت Digits"
+
+#: admin/class-admin.php
+msgid "Make the \"Digits\" plugin faster: local files instead of CDN requests, no blocking lookups"
+msgstr "افزونه «Digits» را سریع‌تر کن: فایل‌های محلی به‌جای درخواست به CDN و بدون پرس‌وجوهای متوقف‌کننده"
+
+#: admin/class-admin.php
+msgid "Digits loads its phone-number library, fonts and example numbers from public CDNs on every page and looks up each new visitor's country on a third-party host. On servers with limited access to the international internet this makes pages and the login form slow. This option fixes that without editing the Digits plugin (Digits 8.x and 9.x)."
+msgstr "Digits کتابخانه‌ی شماره‌ی تلفن، فونت‌ها و شماره‌های نمونه را در هر صفحه از CDN های عمومی می‌خواند و کشور هر بازدیدکننده‌ی تازه را از یک سرویس خارجی می‌پرسد. روی سرورهایی که دسترسی محدودی به اینترنت بین‌الملل دارند این کار صفحه‌ها و فرم ورود را کند می‌کند. این گزینه بدون ویرایش خود افزونه‌ی Digits (نسخه‌های ۸ و ۹) این مشکل را برطرف می‌کند."
+
+#: admin/class-admin.php
+msgid "This site runs the CloudTart build of Digits (%s), which already contains local copies of these files. The options below then only add what the build does not do itself."
+msgstr "این سایت از نسخه‌ی کلادتارت Digits (%s) استفاده می‌کند که نسخه‌ی محلی این فایل‌ها را در خود دارد. گزینه‌های زیر فقط کارهایی را اضافه می‌کنند که خود آن نسخه انجام نمی‌دهد."
+
+#: admin/class-admin.php
+msgid "To configure these options, first turn on \"Digits plugin — speed pack\"."
+msgstr "برای تنظیم این گزینه‌ها ابتدا «افزونه Digits — بسته‌ی سرعت» را روشن کنید."
+
+#: admin/class-admin.php
+msgid "Serve CDN files and fonts from this site"
+msgstr "فایل‌های CDN و فونت‌ها از همین سایت ارائه شوند"
+
+#: admin/class-admin.php
+msgid "The phone-number library and example numbers (every page), and the jQuery Mask, charts and table libraries (Digits dashboard) come from copies bundled with this plugin instead of unpkg.com, cdnjs, jsDelivr and datatables.net. The Google Fonts request of the Digits form font is removed."
+msgstr "کتابخانه‌ی شماره‌ی تلفن و شماره‌های نمونه (در هر صفحه) و کتابخانه‌های jQuery Mask، نمودار و جدول (پیشخوان Digits) به‌جای unpkg.com، cdnjs، jsDelivr و datatables.net از نسخه‌های همراه همین افزونه بارگذاری می‌شوند. درخواست Google Fonts برای فونت فرم‌های Digits هم حذف می‌شود."
+
+#: admin/class-admin.php
+msgid "Skip Digits update checks and limit the captcha wait"
+msgstr "بررسی آپدیت Digits انجام نشود و انتظار کپچا محدود شود"
+
+#: admin/class-admin.php
+msgid "Digits update polling (administration only) is skipped; updates of Digits are delivered by CloudTart. The reCAPTCHA verification waits at most 8 seconds instead of one minute."
+msgstr "بررسی خودکار آپدیت Digits (فقط در پیشخوان) انجام نمی‌شود؛ آپدیت Digits از طرف کلادتارت ارسال می‌شود. تأیید reCAPTCHA به‌جای یک دقیقه حداکثر ۸ ثانیه منتظر می‌ماند."
+
+#: admin/class-admin.php
+msgid "Use the IRANSans font in all Digits forms"
+msgstr "استفاده از فونت ایران‌سنس در همه‌ی فرم‌های Digits"
+
+#: admin/class-admin.php
+msgid "The login, registration and account pages of Digits use IRANSans (loaded from this site) whatever font is selected in the Digits settings."
+msgstr "صفحه‌های ورود، ثبت‌نام و حساب کاربری Digits بدون توجه به فونتی که در تنظیمات Digits انتخاب شده از ایران‌سنس (بارگذاری‌شده از همین سایت) استفاده می‌کنند."
+
+#: admin/class-admin.php
+msgid "Default country (ISO code)"
+msgstr "کشور پیش‌فرض (کد ISO)"
+
+#: admin/class-admin.php
+msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
+msgstr "هر وقت Digits کشور بازدیدکننده را نداند آن را با یک درخواست اضافه به سرویس خارجی می‌پرسد و این کار می‌تواند چند ثانیه به اولین صفحه‌ی هر بازدیدکننده‌ی تازه اضافه کند. با وارد کردن یک کد (مثلاً IR) همان کشور به‌عنوان پیش‌فرض استفاده می‌شود، دقیقاً مثل انتخاب کشور پیش‌فرض در تنظیمات Digits. فقط وقتی اعمال می‌شود که خود Digits کشور پیش‌فرض نداشته باشد. برای حفظ تشخیص خودکار، خالی بگذارید."

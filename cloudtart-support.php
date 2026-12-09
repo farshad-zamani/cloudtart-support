@@ -3,7 +3,7 @@
  * Plugin Name: CloudTart Support Services Plugin
  * Plugin URI: https://www.CloudTart.com
  * Description: Support services, customizations, and updates for CloudTart web design clients
- * Version: 1.9.59
+ * Version: 1.9.60
  * Author: CloudTart
  * Author URI: https://www.CloudTart.com
  * Text Domain: cloudtart-support
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
 }
 
 // تعریف ثابت‌های پلاگین
-define('CLOUDTART_SUPPORT_VERSION', '1.9.59');
+define('CLOUDTART_SUPPORT_VERSION', '1.9.60');
 define('CLOUDTART_SUPPORT_DIR', plugin_dir_path(__FILE__));
 define('CLOUDTART_SUPPORT_URL', plugin_dir_url(__FILE__));
 define('CLOUDTART_SUPPORT_BASENAME', plugin_basename(__FILE__));
@@ -124,6 +124,7 @@ require_once CLOUDTART_SUPPORT_DIR . 'includes/class-updater.php';
 require_once CLOUDTART_SUPPORT_DIR . 'admin/class-admin.php';
 require_once CLOUDTART_SUPPORT_DIR . 'includes/class-cloudtart-support.php';
 require_once CLOUDTART_SUPPORT_DIR . 'includes/class-internal-cdn.php';
+require_once CLOUDTART_SUPPORT_DIR . 'modules/digits-speed/class-digits-speed.php';
 
 // ثبت هوک برای فعال‌سازی پلاگین و ساخت جدول دیتابیس دامنه‌ها
 register_activation_hook(__FILE__, ['CloudTart_Support_Expiry_Manager', 'activate']);
@@ -159,6 +160,10 @@ function cloudtart_support_bootstrap() {
 // اینترنت داخلی / CDN داخلی همین حالا (هنگام بارگذاری افزونه) راه‌اندازی می‌شود تا
 // درخواست‌هایی که افزونه‌های دیگر در plugins_loaded می‌فرستند هم مدیریت شوند.
 CloudTart_Internal_CDN::boot();
+
+// بسته‌ی سرعت Digits: هوک‌های فایل‌های CDN و فونت Digits باید پیش از صف‌شدن اسکریپت‌ها
+// وجود داشته باشند. وقتی خاموش است هیچ هوکی ثبت نمی‌شود.
+CloudTart_Digits_Speed::boot();
 
 // راه‌اندازی آپدیت‌کننده — فقط جایی که وردپرس آپدیت‌ها را بررسی یا نصب می‌کند
 // (پیشخوان، کرون، WP-CLI)؛ بازدیدهای عادی سایت هزینه‌ای برای آن نمی‌پردازند.

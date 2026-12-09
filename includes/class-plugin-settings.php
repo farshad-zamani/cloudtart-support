@@ -14,6 +14,12 @@ class CloudTart_Support_Plugin_Settings {
         // Reading settings does not write options or override an explicit choice.
         return wp_parse_args(self::migrate_legacy(is_array($stored) ? $stored : []), [
             'enable_digits_iranpayamak' => '0',
+            'enable_digits_speed' => '0',
+            'digits_speed_localize' => '1',
+            'digits_speed_block_updates' => '1',
+            'digits_speed_font' => '0',
+            // Persian sites: IR (skips Digits' blocking IP lookup); other sites keep automatic detection.
+            'digits_speed_country' => strpos((string) get_locale(), 'fa') === 0 ? 'IR' : '',
             'enable_dokan_fix' => '0',
             'enable_wallet_withdraw_orders' => '0',
             'enable_pwsms_iranpayamak' => '0',

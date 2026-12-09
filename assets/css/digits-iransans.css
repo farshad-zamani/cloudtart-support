@@ -1,0 +1,6 @@
+/* IRANSans (web) for the Digits forms — local files, no Google Fonts request. */
+@font-face{font-family:'IRANSans';font-style:normal;font-weight:200;font-display:swap;src:url('../fonts/IRANSansWeb_UltraLight.woff2') format('woff2'),url('../fonts/IRANSansWeb_UltraLight.woff') format('woff')}
+@font-face{font-family:'IRANSans';font-style:normal;font-weight:400;font-display:swap;src:url('../fonts/IRANSansWeb.woff2') format('woff2'),url('../fonts/IRANSansWeb.woff') format('woff')}
+@font-face{font-family:'IRANSans';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/IRANSansWeb_Medium.woff2') format('woff2'),url('../fonts/IRANSansWeb_Medium.woff') format('woff')}
+@font-face{font-family:'IRANSans';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/IRANSansWeb_Bold.woff2') format('woff2'),url('../fonts/IRANSansWeb_Bold.woff') format('woff')}
+@font-face{font-family:'IRANSans';font-style:normal;font-weight:900;font-display:swap;src:url('../fonts/IRANSansWeb_Black.woff2') format('woff2'),url('../fonts/IRANSansWeb_Black.woff') format('woff')}
