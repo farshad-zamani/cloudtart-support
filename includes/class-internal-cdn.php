@@ -329,7 +329,7 @@ class CloudTart_Internal_CDN {
         }
 
         // سرویس‌های خود کلادتارت (بررسی آپدیت و اتصال پلتفرم)
-        foreach ([function_exists('cloudtart_support_update_api_url') ? cloudtart_support_update_api_url() : '', defined('CLOUDTART_CONNECTOR_API_URL') ? CLOUDTART_CONNECTOR_API_URL : ''] as $service) {
+        foreach ([function_exists('cloudtart_support_update_api_url') ? cloudtart_support_update_api_url() : '', 'https://cloudtart.com/update-api.php', defined('CLOUDTART_CONNECTOR_API_URL') ? CLOUDTART_CONNECTOR_API_URL : ''] as $service) {
             $service_host = self::host_of($service);
             if ($service_host !== '' && $service_host === $host) {
                 return true;

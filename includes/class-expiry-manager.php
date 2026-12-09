@@ -8,6 +8,9 @@ if (!defined('ABSPATH')) {
 }
 
 class CloudTart_Support_Expiry_Manager {
+    /** Set once the reminder box was printed in this request. */
+    private static $notice_printed = false;
+
     private $logger;
     private $settings;
     private $db_table;
@@ -187,8 +190,9 @@ class CloudTart_Support_Expiry_Manager {
         // اضافه کردن هوک برای بررسی تاریخ‌های انقضا
         add_action('cloudtart_check_expiry_dates', [$this, 'check_expiry_dates']);
         
-        // نمایش اعلان‌ها در پنل ادمین
+        // نمایش اعلان‌ها در پنل ادمین (یک اعلان واحد؛ نه یکی برای هر مورد)
         add_action('admin_notices', [$this, 'display_expiry_notices']);
+        add_action('wp_ajax_cloudtart_dismiss_expiry_notice', [$this, 'ajax_dismiss_expiry_notice']);
         
         // اضافه کردن AJAX برای مدیریت دامنه‌ها
         add_action('wp_ajax_cloudtart_add_domain', [$this, 'ajax_add_domain']);
@@ -210,6 +214,7 @@ class CloudTart_Support_Expiry_Manager {
         // اضافه کردن jQuery برای همه صفحات ادمین
         wp_enqueue_script('jquery');
 
+        $nonce = wp_create_nonce('cloudtart_support_nonce');
         $script = '
             jQuery(document).ready(function($) {
                 function handleRenew($btn, data, confirmMessage) {
@@ -227,16 +232,26 @@ class CloudTart_Support_Expiry_Manager {
                         success: function(response) {
                             if (response.success) {
                                 var $notice = $btn.closest(".notice");
+                                var $item = $btn.closest(".cloudtart-expiry-item");
                                 var newExpiry = response.data && response.data.new_expiry ? response.data.new_expiry : "";
                                 var message = response.data && response.data.message ? response.data.message : "' . esc_js(__('Renewal recorded.', 'cloudtart-support')) . '";
                                 if (newExpiry) {
                                     message += " " + "' . esc_js(__('New expiry date:', 'cloudtart-support')) . '" + " " + newExpiry;
                                 }
 
-                                $notice.removeClass("notice-warning notice-error").addClass("notice-success");
-                                $notice.find("p").first().html($("<div/>").text(message).html());
-                                $notice.find(".cloudtart-renew-btn, .cloudtart-renew-link").remove();
-                                window.setTimeout(function() { $notice.fadeOut(); }, 5000);
+                                if ($item.length && response.data && response.data.still_due) {
+                                    // The new date is still inside the reminder window: keep the line, with the new date.
+                                    $item.text(message);
+                                } else if ($item.length) {
+                                    $item.remove();
+                                }
+
+                                if (!$notice.find(".cloudtart-expiry-item").length) {
+                                    $notice.removeClass("notice-warning notice-error").addClass("notice-success");
+                                    $notice.find("p, ul").remove();
+                                    $notice.prepend($("<p/>").text(message));
+                                    window.setTimeout(function() { $notice.fadeOut(); }, 4000);
+                                }
                             } else {
                                 $btn.prop("disabled", false).text(originalLabel);
                                 var err = (response.data && response.data.message) ? response.data.message : "";
@@ -253,14 +268,14 @@ class CloudTart_Support_Expiry_Manager {
                 $(document).on("click", ".renew-main-domain-btn", function() {
                     handleRenew($(this), {
                         action: "cloudtart_renew_main_domain",
-                        nonce: "' . wp_create_nonce('cloudtart_support_nonce') . '"
+                        nonce: "' . $nonce . '"
                     }, "' . esc_js(__('Confirm that the domain has been renewed. The next expiry date will be auto-calculated from the saved renewal period. Continue?', 'cloudtart-support')) . '");
                 });
 
                 $(document).on("click", ".renew-hosting-btn", function() {
                     handleRenew($(this), {
                         action: "cloudtart_renew_hosting",
-                        nonce: "' . wp_create_nonce('cloudtart_support_nonce') . '"
+                        nonce: "' . $nonce . '"
                     }, "' . esc_js(__('Confirm that the hosting has been renewed. The next expiry date will be auto-calculated from the saved renewal period. Continue?', 'cloudtart-support')) . '");
                 });
 
@@ -268,9 +283,18 @@ class CloudTart_Support_Expiry_Manager {
                     var $btn = $(this);
                     handleRenew($btn, {
                         action: "cloudtart_renew_domain",
-                        nonce: "' . wp_create_nonce('cloudtart_support_nonce') . '",
+                        nonce: "' . $nonce . '",
                         domain_id: $btn.data("domain-id")
                     }, "' . esc_js(__('Confirm that this domain has been renewed. The next expiry date will be auto-calculated from the saved renewal period. Continue?', 'cloudtart-support')) . '");
+                });
+
+                // Closing the reminder hides this exact reminder for a day (it comes back tomorrow or when something changes).
+                $(document).on("click", ".cloudtart-expiry-notice .notice-dismiss", function() {
+                    $.post(ajaxurl, {
+                        action: "cloudtart_dismiss_expiry_notice",
+                        nonce: "' . $nonce . '",
+                        state: $(this).closest(".cloudtart-expiry-notice").data("state")
+                    });
                 });
             });
         ';
@@ -450,7 +474,8 @@ class CloudTart_Support_Expiry_Manager {
             
             wp_send_json_success([
                 'message' => __('Main domain renewed successfully.', 'cloudtart-support'),
-                'new_expiry' => $new_expiry
+                'new_expiry' => $new_expiry,
+                'still_due' => $this->is_due($new_expiry, $expiry_settings)
             ]);
             
         } catch (Exception $e) {
@@ -498,7 +523,8 @@ class CloudTart_Support_Expiry_Manager {
             
             wp_send_json_success([
                 'message' => __('Hosting renewed successfully.', 'cloudtart-support'),
-                'new_expiry' => $new_expiry
+                'new_expiry' => $new_expiry,
+                'still_due' => $this->is_due($new_expiry, $expiry_settings)
             ]);
             
         } catch (Exception $e) {
@@ -567,7 +593,8 @@ class CloudTart_Support_Expiry_Manager {
             
             wp_send_json_success([
                 'message' => sprintf(__('Domain %s renewed successfully.', 'cloudtart-support'), $domain->domain_name),
-                'new_expiry' => $new_expiry
+                'new_expiry' => $new_expiry,
+                'still_due' => $this->is_due($new_expiry)
             ]);
             
         } catch (Exception $e) {
@@ -625,9 +652,7 @@ class CloudTart_Support_Expiry_Manager {
             $message .= __('Thank you,', 'cloudtart-support') . "\n";
             $message .= __('CloudTart Support System', 'cloudtart-support');
                 
-                foreach ($emails as $email) {
-                    $this->send_email($email, $subject, $message);
-                }
+                $this->send_reminder('main-domain', $domain_expiry, $emails, $subject, $message);
             }
             
             if ($days_remaining <= 0) {
@@ -659,9 +684,7 @@ class CloudTart_Support_Expiry_Manager {
                 $message .= __('Thank you,', 'cloudtart-support') . "\n";
                 $message .= __('CloudTart Support System', 'cloudtart-support');
                 
-                foreach ($emails as $email) {
-                    $this->send_email($email, $subject, $message);
-                }
+                $this->send_reminder('hosting', $hosting_expiry, $emails, $subject, $message);
             }
             
             if ($days_remaining <= 0) {
@@ -703,9 +726,7 @@ class CloudTart_Support_Expiry_Manager {
                     $message .= __('Thank you,', 'cloudtart-support') . "\n";
                     $message .= __('CloudTart Support System', 'cloudtart-support');
                     
-                    foreach ($emails as $email) {
-                        $this->send_email($email, $subject, $message);
-                    }
+                    $this->send_reminder('domain-' . $domain['id'], $domain_expiry, $emails, $subject, $message);
                 }
                 
                 if ($days_remaining <= 0) {
@@ -718,129 +739,148 @@ class CloudTart_Support_Expiry_Manager {
     }
     
     /**
-     * نمایش اعلان‌ها در پنل ادمین
+     * آیا این تاریخ انقضا داخل بازه‌ی یادآوری (یا گذشته) است؟
+     */
+    private function is_due($expiry, $settings = null) {
+        if ($settings === null) {
+            $settings = get_option('cloudtart_expiry_settings', []);
+        }
+        $limit = is_array($settings) && isset($settings['notification_days']) ? max(1, (int) $settings['notification_days']) : 10;
+        $timestamp = $expiry ? strtotime((string) $expiry) : false;
+        return $timestamp !== false && ceil(($timestamp - time()) / DAY_IN_SECONDS) <= $limit;
+    }
+
+    /**
+     * همه‌ی مواردی که الان باید یادآوری شوند (دامنه‌ی اصلی، هاست، دامنه‌های دیگر).
+     *
+     * همیشه از وضعیت فعلی ذخیره‌شده ساخته می‌شود، نه از پیام‌های قبلی؛ بنابراین هر تمدید یا تغییر
+     * تاریخ همان لحظه جایگزین پیام قدیمی می‌شود و چیزی در «صف» نمی‌ماند. مواردی که یک دامنه و
+     * تاریخ یکسان دارند فقط یک بار می‌آیند.
+     *
+     * @return array[] هر مورد: key, kind (domain|hosting|extra), label, expiry, days, id
+     */
+    private function get_due_items() {
+        $settings = get_option('cloudtart_expiry_settings', []);
+        $settings = is_array($settings) ? $settings : [];
+        $limit = isset($settings['notification_days']) ? max(1, (int) $settings['notification_days']) : 10;
+        $site_host = preg_replace('/^www\./', '', strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST)));
+
+        $items = [];
+        $seen = [];
+        $add = function ($key, $kind, $label, $expiry, $id = 0) use (&$items, &$seen, $limit) {
+            $timestamp = $expiry ? strtotime((string) $expiry) : false;
+            if ($timestamp === false) {
+                return;
+            }
+            $days = (int) ceil(($timestamp - time()) / DAY_IN_SECONDS);
+            if ($days > $limit) {
+                return;
+            }
+            $fingerprint = ($kind === 'hosting' ? 'hosting' : 'domain') . '|' . preg_replace('/^www\./', '', strtolower($label)) . '|' . date('Y-m-d', $timestamp);
+            if (isset($seen[$fingerprint])) {
+                return;
+            }
+            $seen[$fingerprint] = true;
+            $items[] = ['key' => $key, 'kind' => $kind, 'label' => $label, 'expiry' => (string) $expiry, 'days' => $days, 'id' => (int) $id];
+        };
+
+        $add('main-domain', 'domain', $site_host, isset($settings['domain_expiry']) ? $settings['domain_expiry'] : '');
+        $add('hosting', 'hosting', $site_host, isset($settings['hosting_expiry']) ? $settings['hosting_expiry'] : '');
+
+        global $wpdb;
+        foreach ((array) $wpdb->get_results("SELECT * FROM {$this->db_table} ORDER BY domain_expiry ASC", ARRAY_A) as $domain) {
+            $add('domain-' . $domain['id'], 'extra', (string) $domain['domain_name'], $domain['domain_expiry'], $domain['id']);
+        }
+
+        usort($items, function ($a, $b) {
+            return $a['days'] <=> $b['days'];
+        });
+        return $items;
+    }
+
+    /**
+     * نمایش اعلان‌ها در پنل ادمین: یک اعلان واحد با فهرست موارد، نه یک اعلان برای هر مورد.
      */
     public function display_expiry_notices() {
-        // بررسی دسترسی کاربر
         if (!current_user_can('manage_options')) {
             return;
         }
 
-        $domain_expiry = isset($this->settings['domain_expiry']) ? $this->settings['domain_expiry'] : '';
-        $hosting_expiry = isset($this->settings['hosting_expiry']) ? $this->settings['hosting_expiry'] : '';
-        $notification_days = isset($this->settings['notification_days']) ? (int)$this->settings['notification_days'] : 10;
+        // هر درخواست فقط یک بار (حتی اگر هوک دوباره ثبت شده باشد).
+        if (self::$notice_printed) {
+            return;
+        }
+
+        $items = $this->get_due_items();
+        if (!$items) {
+            return;
+        }
+
+        // Closing the notice hides this exact state for a day for this user; any change (renewal, new date, new item) shows it again.
+        $state = md5(wp_json_encode(array_map(function ($item) {
+            return [$item['key'], $item['expiry']];
+        }, $items)));
+        $snooze = get_user_meta(get_current_user_id(), 'cloudtart_expiry_notice_snooze', true);
+        if (is_array($snooze) && isset($snooze['state'], $snooze['until']) && $snooze['state'] === $state && (int) $snooze['until'] > time()) {
+            return;
+        }
+        self::$notice_printed = true;
+
         $settings_url = admin_url('options-general.php?page=cloudtart-support&tab=expiry');
-
-        // بررسی تاریخ انقضای دامنه
-        if (!empty($domain_expiry)) {
-            $expiry_date = strtotime($domain_expiry);
-            $days_remaining = ceil(($expiry_date - time()) / (24 * 60 * 60));
-
-            if ($days_remaining <= $notification_days && $days_remaining > 0) {
-                ?>
-                <div class="notice notice-warning is-dismissible">
-                    <p>
-                        <strong><?php echo esc_html__('Domain Renewal Warning:', 'cloudtart-support'); ?></strong>
-                        <?php printf(esc_html__('%s days remaining until the site domain expires.', 'cloudtart-support'), esc_html($days_remaining)); ?>
-                        <?php echo esc_html__('Please renew the domain as soon as possible.', 'cloudtart-support'); ?>
-                        <button type="button" class="button renew-main-domain-btn cloudtart-renew-btn"><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
-                        <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
-                    </p>
-                </div>
-                <?php
-            } elseif ($days_remaining <= 0) {
-                ?>
-                <div class="notice notice-error is-dismissible">
-                    <p>
-                        <strong><?php echo esc_html__('Alert:', 'cloudtart-support'); ?></strong>
-                        <?php printf(esc_html__('%s days have passed since the site domain expired!', 'cloudtart-support'), esc_html(abs($days_remaining))); ?>
-                        <?php echo esc_html__('Please renew the domain immediately.', 'cloudtart-support'); ?>
-                        <button type="button" class="button renew-main-domain-btn cloudtart-renew-btn"><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
-                        <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
-                    </p>
-                </div>
-                <?php
-            }
-        }
-
-        // بررسی تاریخ انقضای هاست
-        if (!empty($hosting_expiry)) {
-            $expiry_date = strtotime($hosting_expiry);
-            $days_remaining = ceil(($expiry_date - time()) / (24 * 60 * 60));
-
-            if ($days_remaining <= $notification_days && $days_remaining > 0) {
-                ?>
-                <div class="notice notice-warning is-dismissible">
-                    <p>
-                        <strong><?php echo esc_html__('Hosting Renewal Warning:', 'cloudtart-support'); ?></strong>
-                        <?php printf(esc_html__('%s days remaining until the site hosting expires.', 'cloudtart-support'), esc_html($days_remaining)); ?>
-                        <?php echo esc_html__('Please renew the hosting as soon as possible.', 'cloudtart-support'); ?>
-                        <button type="button" class="button renew-hosting-btn cloudtart-renew-btn"><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
-                        <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
-                    </p>
-                </div>
-                <?php
-            } elseif ($days_remaining <= 0) {
-                ?>
-                <div class="notice notice-error is-dismissible">
-                    <p>
-                        <strong><?php echo esc_html__('Alert:', 'cloudtart-support'); ?></strong>
-                        <?php printf(esc_html__('%s days have passed since the site hosting expired!', 'cloudtart-support'), esc_html(abs($days_remaining))); ?>
-                        <?php echo esc_html__('Please renew the hosting immediately.', 'cloudtart-support'); ?>
-                        <button type="button" class="button renew-hosting-btn cloudtart-renew-btn"><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
-                        <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
-                    </p>
-                </div>
-                <?php
-            }
-        }
-
-        // اضافه کردن نمایش اعلان‌ها برای دامنه‌های چندگانه در دیتابیس
-        global $wpdb;
-
-        $domains = $wpdb->get_results(
-            "SELECT * FROM {$this->db_table}",
-            ARRAY_A
-        );
-
-        foreach ((array) $domains as $domain) {
-            $domain_name = $domain['domain_name'];
-            $domain_expiry = $domain['domain_expiry'];
-            $domain_id = $domain['id'];
-
-            if (!empty($domain_expiry)) {
-                $expiry_date = strtotime($domain_expiry);
-                $days_remaining = ceil(($expiry_date - time()) / (24 * 60 * 60));
-
-                if ($days_remaining <= $notification_days && $days_remaining > 0) {
-                    ?>
-                    <div class="notice notice-warning is-dismissible">
-                        <p>
-                            <strong><?php echo esc_html__('Domain Renewal Warning:', 'cloudtart-support'); ?></strong>
-                            <?php printf(esc_html__('%1$s days remaining until domain %2$s expires.', 'cloudtart-support'), esc_html($days_remaining), esc_html($domain_name)); ?>
-                            <?php echo esc_html__('Please renew the domain as soon as possible.', 'cloudtart-support'); ?>
-                            <button type="button" class="button renew-domain-btn cloudtart-renew-btn" data-domain-id="<?php echo esc_attr($domain_id); ?>"><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
-                            <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
-                        </p>
-                    </div>
+        $expired = $items[0]['days'] <= 0;
+        ?>
+        <div class="notice <?php echo $expired ? 'notice-error' : 'notice-warning'; ?> is-dismissible cloudtart-expiry-notice" data-state="<?php echo esc_attr($state); ?>">
+            <p>
+                <strong><?php echo esc_html($expired ? __('Alert:', 'cloudtart-support') : __('Renewal reminders:', 'cloudtart-support')); ?></strong>
+                <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
+            </p>
+            <ul style="margin: 0 0 12px; list-style: none;">
+                <?php foreach ($items as $item) : ?>
                     <?php
-                } elseif ($days_remaining <= 0) {
+                    $days = $item['days'];
+                    if ($item['kind'] === 'extra') {
+                        $text = $days > 0
+                            ? sprintf(__('%1$s days remaining until domain %2$s expires.', 'cloudtart-support'), $days, $item['label'])
+                            : sprintf(__('%1$s days have passed since domain %2$s expired!', 'cloudtart-support'), abs($days), $item['label']);
+                        $button = 'renew-domain-btn';
+                    } elseif ($item['kind'] === 'hosting') {
+                        $text = $days > 0
+                            ? sprintf(__('%s days remaining until the site hosting expires.', 'cloudtart-support'), $days)
+                            : sprintf(__('%s days have passed since the site hosting expired!', 'cloudtart-support'), abs($days));
+                        $button = 'renew-hosting-btn';
+                    } else {
+                        $text = $days > 0
+                            ? sprintf(__('%s days remaining until the site domain expires.', 'cloudtart-support'), $days)
+                            : sprintf(__('%s days have passed since the site domain expired!', 'cloudtart-support'), abs($days));
+                        $button = 'renew-main-domain-btn';
+                    }
                     ?>
-                    <div class="notice notice-error is-dismissible">
-                        <p>
-                            <strong><?php echo esc_html__('Alert:', 'cloudtart-support'); ?></strong>
-                            <?php printf(esc_html__('%1$s days have passed since domain %2$s expired!', 'cloudtart-support'), esc_html(abs($days_remaining)), esc_html($domain_name)); ?>
-                            <?php echo esc_html__('Please renew the domain immediately.', 'cloudtart-support'); ?>
-                            <button type="button" class="button renew-domain-btn cloudtart-renew-btn" data-domain-id="<?php echo esc_attr($domain_id); ?>"><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
-                            <a href="<?php echo esc_url($settings_url); ?>" class="cloudtart-renew-link"><?php echo esc_html__('Open expiry settings', 'cloudtart-support'); ?></a>
-                        </p>
-                    </div>
-                    <?php
-                }
-            }
-        }
+                    <li class="cloudtart-expiry-item" style="margin: 6px 0;">
+                        <?php echo esc_html($text); ?>
+                        <button type="button" class="button <?php echo esc_attr($button); ?> cloudtart-renew-btn"<?php echo $item['kind'] === 'extra' ? ' data-domain-id="' . esc_attr($item['id']) . '"' : ''; ?>><?php echo esc_html__('I have renewed it', 'cloudtart-support'); ?></button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <?php
     }
-    
+
+    /**
+     * بستن اعلان: همان وضعیت برای همین کاربر یک روز پنهان می‌ماند.
+     */
+    public function ajax_dismiss_expiry_notice() {
+        check_ajax_referer('cloudtart_support_nonce', 'nonce');
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => 'forbidden'], 403);
+        }
+        $state = isset($_POST['state']) ? preg_replace('/[^a-f0-9]/', '', strtolower((string) wp_unslash($_POST['state']))) : '';
+        if (strlen($state) !== 32) {
+            wp_send_json_error(['message' => 'invalid_state'], 400);
+        }
+        update_user_meta(get_current_user_id(), 'cloudtart_expiry_notice_snooze', ['state' => $state, 'until' => time() + DAY_IN_SECONDS]);
+        wp_send_json_success();
+    }
+
     /**
      * دریافت تمام دامنه‌های ثبت شده
      */
@@ -877,6 +917,24 @@ class CloudTart_Support_Expiry_Manager {
         }
         
         return $expiry_date ? date('Y-m-d', $expiry_date) : '';
+    }
+
+    /**
+     * یادآوری ایمیلی: برای هر مورد و هر تاریخ انقضا در هر روز حداکثر یک بار (اگر کرون دوبار اجرا شود
+     * یا زمان‌بند چندبار فراخوانی شود، ایمیل تکراری نمی‌رود). با تمدید، تاریخ عوض می‌شود و چرخه از نو شروع می‌شود.
+     */
+    private function send_reminder($key, $expiry, array $emails, $subject, $message) {
+        $log = get_option('cloudtart_expiry_mail_log', []);
+        $log = is_array($log) ? $log : [];
+        $stamp = gmdate('Y-m-d') . '|' . $expiry;
+        if (isset($log[$key]) && $log[$key] === $stamp) {
+            return;
+        }
+        foreach ($emails as $email) {
+            $this->send_email($email, $subject, $message);
+        }
+        $log[$key] = $stamp;
+        update_option('cloudtart_expiry_mail_log', $log, false);
     }
 
     /**

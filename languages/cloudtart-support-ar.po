@@ -2860,3 +2860,7 @@ msgstr "البلد الافتراضي (رمز ISO)"
 #: admin/class-admin.php
 msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
 msgstr "عندما لا تعرف Digits بلد الزائر تستعلم عنه بطلب إضافي إلى مضيف خارجي، وقد يضيف ذلك عدة ثوانٍ إلى أول صفحة لكل زائر جديد. إدخال رمز (مثل IR) يجعل ذلك البلد افتراضياً، تماماً كاختيار بلد افتراضي في إعدادات Digits. يُستخدم فقط ما دام Digits بلا بلد افتراضي خاص به. اتركه فارغاً للإبقاء على الكشف التلقائي."
+
+#: includes/class-expiry-manager.php
+msgid "Renewal reminders:"
+msgstr "تذكيرات التجديد:"

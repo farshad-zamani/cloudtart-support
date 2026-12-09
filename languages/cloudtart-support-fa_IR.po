@@ -2886,3 +2886,7 @@ msgstr "کشور پیش‌فرض (کد ISO)"
 #: admin/class-admin.php
 msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
 msgstr "هر وقت Digits کشور بازدیدکننده را نداند آن را با یک درخواست اضافه به سرویس خارجی می‌پرسد و این کار می‌تواند چند ثانیه به اولین صفحه‌ی هر بازدیدکننده‌ی تازه اضافه کند. با وارد کردن یک کد (مثلاً IR) همان کشور به‌عنوان پیش‌فرض استفاده می‌شود، دقیقاً مثل انتخاب کشور پیش‌فرض در تنظیمات Digits. فقط وقتی اعمال می‌شود که خود Digits کشور پیش‌فرض نداشته باشد. برای حفظ تشخیص خودکار، خالی بگذارید."
+
+#: includes/class-expiry-manager.php
+msgid "Renewal reminders:"
+msgstr "یادآوری‌های تمدید:"

@@ -3,7 +3,7 @@
  * Plugin Name: CloudTart Support Services Plugin
  * Plugin URI: https://www.CloudTart.com
  * Description: Support services, customizations, and updates for CloudTart web design clients
- * Version: 1.9.60
+ * Version: 1.9.61
  * Author: CloudTart
  * Author URI: https://www.CloudTart.com
  * Text Domain: cloudtart-support
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
 }
 
 // تعریف ثابت‌های پلاگین
-define('CLOUDTART_SUPPORT_VERSION', '1.9.60');
+define('CLOUDTART_SUPPORT_VERSION', '1.9.61');
 define('CLOUDTART_SUPPORT_DIR', plugin_dir_path(__FILE__));
 define('CLOUDTART_SUPPORT_URL', plugin_dir_url(__FILE__));
 define('CLOUDTART_SUPPORT_BASENAME', plugin_basename(__FILE__));
@@ -31,8 +31,58 @@ define('CLOUDTART_SUPPORT_CONNECTOR_BASENAME', 'cloudtart-support-connector/clou
  * آدرس سرور اعلان بروزرسانی (update-api.php) — قابل تغییر با ثابت یا فیلتر.
  */
 function cloudtart_support_update_api_url() {
-    $configured = defined('CLOUDTART_SUPPORT_UPDATE_API_URL') ? CLOUDTART_SUPPORT_UPDATE_API_URL : 'https://cloudtart.com/update-api.php';
+    // up.cloudtart.com is hosted inside Iran next to the update packages, so it stays reachable on the
+    // national network; cloudtart.com (the old address) remains a fallback.
+    $configured = defined('CLOUDTART_SUPPORT_UPDATE_API_URL') ? CLOUDTART_SUPPORT_UPDATE_API_URL : 'https://up.cloudtart.com/update-api.php';
     return apply_filters('cloudtart_support_update_api_url', $configured);
+}
+
+/**
+ * همه‌ی آدرس‌های API آپدیت به ترتیب اولویت: آدرس اصلی، سپس آدرس قدیمی cloudtart.com (مگر اینکه
+ * آدرس با ثابت CLOUDTART_SUPPORT_UPDATE_API_URL ثابت شده باشد). آدرسی که آخرین بار جواب داده اول می‌آید.
+ * فقط در پیشخوان، کرون و WP-CLI (جایی که آپدیت‌کننده کار می‌کند) صدا زده می‌شود.
+ *
+ * @return string[]
+ */
+function cloudtart_support_update_api_urls() {
+    $urls = [cloudtart_support_update_api_url()];
+    if (!defined('CLOUDTART_SUPPORT_UPDATE_API_URL')) {
+        $urls[] = 'https://cloudtart.com/update-api.php';
+    }
+    $urls = array_values(array_unique(array_filter((array) apply_filters('cloudtart_support_update_api_urls', $urls), 'is_string')));
+
+    $last = (string) get_option('cloudtart_support_update_api_last_ok', '');
+    if (count($urls) > 1 && $last !== '' && $urls[0] !== $last && in_array($last, $urls, true)) {
+        $urls = array_merge([$last], array_values(array_diff($urls, [$last])));
+    }
+    return $urls;
+}
+
+/**
+ * یک درخواست POST به API آپدیت؛ اگر آدرس اول جواب معتبر ندهد آدرس بعدی امتحان می‌شود.
+ *
+ * @param array         $body    فیلدهای فرم.
+ * @param int           $timeout مهلت هر آدرس (ثانیه).
+ * @param callable|null $accept  تابعی که پاسخ رمزگشایی‌شده را می‌پذیرد (true) یا رد می‌کند.
+ * @return array|null پاسخ JSON رمزگشایی‌شده یا null.
+ */
+function cloudtart_support_update_api_request(array $body, $timeout = 10, $accept = null) {
+    $last = (string) get_option('cloudtart_support_update_api_last_ok', '');
+    foreach (cloudtart_support_update_api_urls() as $url) {
+        $response = wp_remote_post($url, ['timeout' => $timeout, 'body' => $body]);
+        if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
+            continue;
+        }
+        $data = json_decode(wp_remote_retrieve_body($response), true);
+        if (!is_array($data) || ($accept !== null && !call_user_func($accept, $data))) {
+            continue;
+        }
+        if ($last !== $url) {
+            update_option('cloudtart_support_update_api_last_ok', $url, false);
+        }
+        return $data;
+    }
+    return null;
 }
 
 function cloudtart_support_get_storage_dir() {

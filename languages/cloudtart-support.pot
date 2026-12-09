@@ -2731,3 +2731,7 @@ msgstr ""
 #: admin/class-admin.php
 msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
 msgstr ""
+
+#: includes/class-expiry-manager.php
+msgid "Renewal reminders:"
+msgstr ""

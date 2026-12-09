@@ -18,6 +18,7 @@ class CloudTart_Support_Updater {
     private $plugin_name;
     private $notice_cache_key = 'cloudtart_support_remote_admin_notice';
     private $notice_cache_ttl = 21600; // 6 hours
+    private static $notice_printed = false;
 
     /** پاسخ get_version سرور آپدیت کش می‌شود (خطا کوتاه‌تر). */
     const VERSION_CACHE_KEY = 'cloudtart_support_update_info';
@@ -95,25 +96,18 @@ class CloudTart_Support_Updater {
             }
         }
 
-        $response = wp_remote_post($this->api_url, [
-            'timeout' => 10,
-            'body' => [
-                'action' => 'get_version',
-                'slug' => $this->plugin_slug,
-                'version' => $this->current_version,
-                'license' => $this->license,
-                'url' => home_url()
-            ]
-        ]);
-
-        $data = null;
-        if (!is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 200) {
-            $decoded = json_decode(wp_remote_retrieve_body($response), true);
-            // پاسخ باید متعلق به همین پلاگین باشد (update-api.php هر دو افزونه را سرویس می‌دهد).
-            if (is_array($decoded) && !empty($decoded['version']) && (!isset($decoded['slug']) || $decoded['slug'] === $this->plugin_slug)) {
-                $data = $decoded;
-            }
-        }
+        // آدرس اصلی (up.cloudtart.com) و در صورت قطع بودن، آدرس قدیمی cloudtart.com.
+        // پاسخ باید متعلق به همین پلاگین باشد (update-api.php هر دو افزونه را سرویس می‌دهد).
+        $slug = $this->plugin_slug;
+        $data = cloudtart_support_update_api_request([
+            'action' => 'get_version',
+            'slug' => $this->plugin_slug,
+            'version' => $this->current_version,
+            'license' => $this->license,
+            'url' => home_url()
+        ], 10, function ($decoded) use ($slug) {
+            return !empty($decoded['version']) && (!isset($decoded['slug']) || $decoded['slug'] === $slug);
+        });
 
         set_site_transient(self::VERSION_CACHE_KEY, $data ?: [], $data ? self::VERSION_CACHE_TTL : self::VERSION_FAIL_TTL);
 
@@ -149,24 +143,17 @@ class CloudTart_Support_Updater {
             }
         }
 
-        $response = wp_remote_post($this->api_url, [
-            'timeout' => 15,
-            'body' => [
-                'action' => 'info',
-                'slug' => $this->plugin_slug,
-                'version' => $this->current_version,
-                'license' => $this->license,
-                'url' => home_url()
-            ]
-        ]);
-
-        $data = [];
-        if (!is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 200) {
-            $decoded = json_decode(wp_remote_retrieve_body($response), true);
-            if (is_array($decoded) && $decoded && (!isset($decoded['slug']) || $decoded['slug'] === $this->plugin_slug)) {
-                $data = $decoded;
-            }
-        }
+        $slug = $this->plugin_slug;
+        $data = cloudtart_support_update_api_request([
+            'action' => 'info',
+            'slug' => $this->plugin_slug,
+            'version' => $this->current_version,
+            'license' => $this->license,
+            'url' => home_url()
+        ], 15, function ($decoded) use ($slug) {
+            return !empty($decoded) && (!isset($decoded['slug']) || $decoded['slug'] === $slug);
+        });
+        $data = is_array($data) ? $data : [];
 
         set_site_transient(self::INFO_CACHE_KEY, $data, $data ? self::VERSION_CACHE_TTL : self::VERSION_FAIL_TTL);
 
@@ -177,6 +164,7 @@ class CloudTart_Support_Updater {
         if (is_array($options) && isset($options['type']) && $options['type'] === 'plugin') {
             delete_site_transient(self::VERSION_CACHE_KEY);
             delete_site_transient(self::INFO_CACHE_KEY);
+            delete_transient($this->notice_cache_key);
         }
     }
 
@@ -394,13 +382,74 @@ class CloudTart_Support_Updater {
         return $links;
     }
 
+    /** Screens where the announcement is useful; everywhere else the admin is left alone. */
+    private function notice_screens($notice) {
+        $screens = !empty($notice['screens']) && is_array($notice['screens']) ? $notice['screens'] : ['dashboard', 'plugins', 'settings_page_cloudtart-support'];
+        return array_map('strval', $screens);
+    }
+
+    /** Text of a field that may be a plain string or a locale map (fa/en/...). */
+    private function notice_text($value) {
+        if (is_array($value)) {
+            $locale = strtolower((string) (function_exists('get_user_locale') ? get_user_locale() : get_locale()));
+            $short = substr($locale, 0, 2);
+            foreach ([$locale, $short, 'en', 'fa'] as $key) {
+                if (isset($value[$key]) && is_string($value[$key]) && $value[$key] !== '') {
+                    return $value[$key];
+                }
+            }
+            $first = reset($value);
+            return is_string($first) ? $first : '';
+        }
+        return (string) $value;
+    }
+
+    /** `admin:path` becomes this site's admin URL; other values must be http(s) links. */
+    private function notice_url($url) {
+        $url = trim((string) $url);
+        if (strpos($url, 'admin:') === 0) {
+            return admin_url(ltrim(substr($url, 6), '/'));
+        }
+        return esc_url_raw($url, ['http', 'https']);
+    }
+
+    /**
+     * Should this announcement be shown on this site now? The rules live in update-api.php:
+     * min_version (only after the update was installed), max_version, expires (Y-m-d) and screens.
+     */
+    private function notice_applies($notice) {
+        if (!empty($notice['min_version']) && version_compare($this->current_version, (string) $notice['min_version'], '<')) {
+            return false;
+        }
+        if (!empty($notice['max_version']) && version_compare($this->current_version, (string) $notice['max_version'], '>')) {
+            return false;
+        }
+        if (!empty($notice['expires'])) {
+            $until = strtotime((string) $notice['expires'] . ' 23:59:59 UTC');
+            if ($until !== false && $until < time()) {
+                return false;
+            }
+        }
+        $screens = $this->notice_screens($notice);
+        if (in_array('all', $screens, true)) {
+            return true;
+        }
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        return $screen && in_array($screen->id, $screens, true);
+    }
+
     public function render_remote_admin_notice() {
         if (!is_admin() || !current_user_can('manage_options')) {
             return;
         }
 
+        // Several hooks on one request must never print the announcement twice.
+        if (self::$notice_printed) {
+            return;
+        }
+
         $notice = $this->get_remote_admin_notice();
-        if (empty($notice) || !is_array($notice) || empty($notice['id']) || empty($notice['message'])) {
+        if (empty($notice) || !is_array($notice) || empty($notice['id']) || empty($notice['message']) || !$this->notice_applies($notice)) {
             return;
         }
 
@@ -411,21 +460,32 @@ class CloudTart_Support_Updater {
         if (in_array($notice['id'], $dismissed, true)) {
             return;
         }
+        self::$notice_printed = true;
 
         $notice_class = 'notice-info';
         if (!empty($notice['type']) && in_array($notice['type'], ['info', 'success', 'warning', 'error'], true)) {
             $notice_class = 'notice-' . $notice['type'];
         }
 
-        $message = wp_kses_post($notice['message']);
-        $cta_html = '';
-        if (!empty($notice['cta_url']) && !empty($notice['cta_text'])) {
-            $cta_html = ' <a class="button button-small" style="margin-right:8px" target="_blank" rel="noopener noreferrer" href="'
-                . esc_url($notice['cta_url']) . '">' . esc_html($notice['cta_text']) . '</a>';
+        $replace = ['{version}' => $this->current_version, '{site}' => wp_parse_url(home_url(), PHP_URL_HOST)];
+        $message = wp_kses_post(strtr($this->notice_text($notice['message']), $replace));
+        $title = !empty($notice['title']) ? esc_html(strtr($this->notice_text($notice['title']), $replace)) : '';
+
+        $links = '';
+        foreach ([['cta_text', 'cta_url', true], ['cta2_text', 'cta2_url', false]] as $pair) {
+            $text = !empty($notice[$pair[0]]) ? $this->notice_text($notice[$pair[0]]) : '';
+            $url = !empty($notice[$pair[1]]) ? $this->notice_url($notice[$pair[1]]) : '';
+            if ($text === '' || $url === '') {
+                continue;
+            }
+            $external = strpos($url, admin_url()) !== 0;
+            $links .= ' <a class="button' . ($pair[2] ? ' button-primary' : '') . ' button-small" style="margin-inline-start:8px"'
+                . ($external ? ' target="_blank" rel="noopener noreferrer"' : '')
+                . ' href="' . esc_url($url) . '">' . esc_html($text) . '</a>';
         }
         ?>
         <div class="notice <?php echo esc_attr($notice_class); ?> is-dismissible cloudtart-remote-notice" data-notice-id="<?php echo esc_attr($notice['id']); ?>">
-            <p><?php echo $message . $cta_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+            <p><?php echo ($title !== '' ? '<strong>' . $title . '</strong> ' : '') . $message . $links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
         </div>
         <script>
             jQuery(function ($) {
@@ -466,7 +526,8 @@ class CloudTart_Support_Updater {
 
         if (!in_array($notice_id, $dismissed, true)) {
             $dismissed[] = $notice_id;
-            update_user_meta($user_id, 'cloudtart_support_dismissed_notices', $dismissed);
+            // Old announcements are never shown again anyway: keep the list short.
+            update_user_meta($user_id, 'cloudtart_support_dismissed_notices', array_slice($dismissed, -20));
         }
 
         wp_send_json_success(['dismissed' => true]);
@@ -478,23 +539,15 @@ class CloudTart_Support_Updater {
             return is_array($cached) ? $cached : [];
         }
 
-        // این درخواست داخل رندر صفحه‌ی پیشخوان است؛ اگر سرور در دسترس نباشد نباید صفحه را معطل کند.
-        $response = wp_remote_post($this->api_url, [
-            'timeout' => 5,
-            'body' => [
-                'action' => 'get_admin_notice',
-                'slug' => $this->plugin_slug,
-                'version' => $this->current_version,
-                'url' => home_url()
-            ]
-        ]);
+        // این درخواست داخل رندر صفحه‌ی پیشخوان است؛ اگر سرور در دسترس نباشد نباید صفحه را معطل کند
+        // (مهلت کوتاه برای هر آدرس؛ شکست یک ساعت کش می‌شود).
+        $data = cloudtart_support_update_api_request([
+            'action' => 'get_admin_notice',
+            'slug' => $this->plugin_slug,
+            'version' => $this->current_version,
+            'url' => home_url()
+        ], 3);
 
-        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
-            set_transient($this->notice_cache_key, [], HOUR_IN_SECONDS);
-            return [];
-        }
-
-        $data = json_decode(wp_remote_retrieve_body($response), true);
         if (!is_array($data)) {
             set_transient($this->notice_cache_key, [], HOUR_IN_SECONDS);
             return [];
@@ -507,25 +560,44 @@ class CloudTart_Support_Updater {
             $notice = $data;
         }
 
-        if (empty($notice['id']) || empty($notice['message'])) {
+        if (empty($notice['id']) || empty($notice['message']) || (isset($notice['enabled']) && !$notice['enabled'])) {
             set_transient($this->notice_cache_key, [], HOUR_IN_SECONDS);
             return [];
         }
 
-        if (isset($notice['enabled']) && !$notice['enabled']) {
-            set_transient($this->notice_cache_key, [], HOUR_IN_SECONDS);
-            return [];
-        }
+        // Text fields may be a string or a locale map; both are sanitised here, the locale is chosen at render time.
+        $clean_text = function ($value, $html) {
+            $one = function ($text) use ($html) {
+                return $html ? wp_kses_post((string) $text) : sanitize_text_field((string) $text);
+            };
+            if (is_array($value)) {
+                $out = [];
+                foreach ($value as $key => $text) {
+                    if (is_string($text)) {
+                        $out[sanitize_key((string) $key)] = $one($text);
+                    }
+                }
+                return $out;
+            }
+            return $one($value);
+        };
 
         $normalized = [
             'id' => sanitize_key((string) $notice['id']),
             'type' => isset($notice['type']) ? sanitize_key((string) $notice['type']) : 'info',
-            'message' => wp_kses_post((string) $notice['message']),
-            'cta_url' => isset($notice['cta_url']) ? esc_url_raw((string) $notice['cta_url']) : '',
-            'cta_text' => isset($notice['cta_text']) ? sanitize_text_field((string) $notice['cta_text']) : '',
+            'title' => isset($notice['title']) ? $clean_text($notice['title'], false) : '',
+            'message' => $clean_text($notice['message'], true),
+            'cta_url' => isset($notice['cta_url']) ? $this->notice_url($notice['cta_url']) : '',
+            'cta_text' => isset($notice['cta_text']) ? $clean_text($notice['cta_text'], false) : '',
+            'cta2_url' => isset($notice['cta2_url']) ? $this->notice_url($notice['cta2_url']) : '',
+            'cta2_text' => isset($notice['cta2_text']) ? $clean_text($notice['cta2_text'], false) : '',
+            'min_version' => isset($notice['min_version']) ? preg_replace('/[^0-9.]/', '', (string) $notice['min_version']) : '',
+            'max_version' => isset($notice['max_version']) ? preg_replace('/[^0-9.]/', '', (string) $notice['max_version']) : '',
+            'expires' => isset($notice['expires']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $notice['expires']) ? (string) $notice['expires'] : '',
+            'screens' => isset($notice['screens']) && is_array($notice['screens']) ? array_map('sanitize_key', $notice['screens']) : [],
         ];
 
-        if ($normalized['id'] === '' || $normalized['message'] === '') {
+        if ($normalized['id'] === '' || empty($normalized['message'])) {
             set_transient($this->notice_cache_key, [], HOUR_IN_SECONDS);
             return [];
         }

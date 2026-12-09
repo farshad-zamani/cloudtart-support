@@ -2988,3 +2988,7 @@ msgstr "Pays par défaut (code ISO)"
 #: admin/class-admin.php
 msgid "Digits finds the visitor's country with an extra request to a third-party host whenever it does not know it yet, which can add several seconds to the first page of every new visitor. Entering a code (for example IR) uses that country as the default instead, exactly like choosing a default country in the Digits settings. Used only while Digits has no default country of its own. Leave empty to keep automatic detection."
 msgstr "Lorsque Digits ne connaît pas encore le pays du visiteur, il le demande par une requête supplémentaire à un hôte tiers, ce qui peut ajouter plusieurs secondes à la première page de chaque nouveau visiteur. Saisir un code (par exemple IR) utilise ce pays par défaut, exactement comme le choix d’un pays par défaut dans les réglages de Digits. Appliqué seulement tant que Digits n’a pas de pays par défaut propre. Laissez vide pour conserver la détection automatique."
+
+#: includes/class-expiry-manager.php
+msgid "Renewal reminders:"
+msgstr "Rappels de renouvellement :"

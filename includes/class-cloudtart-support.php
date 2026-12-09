@@ -253,18 +253,15 @@ class CloudTart_Support {
         }
 
         if (!file_exists(WP_PLUGIN_DIR . '/' . CLOUDTART_SUPPORT_CONNECTOR_BASENAME)) {
-            $response = wp_remote_post(cloudtart_support_update_api_url(), [
-                'timeout' => 15,
-                'body' => [
-                    'action' => 'get_version',
-                    'slug' => 'cloudtart-support-connector',
-                    'version' => '0',
-                    'url' => home_url(),
-                ],
-            ]);
-
-            $data = is_wp_error($response) ? null : json_decode(wp_remote_retrieve_body($response), true);
             // نسخه‌ی قدیمی update-api.php پارامتر slug را نادیده می‌گیرد و بسته‌ی پلاگین اصلی را برمی‌گرداند.
+            $data = cloudtart_support_update_api_request([
+                'action' => 'get_version',
+                'slug' => 'cloudtart-support-connector',
+                'version' => '0',
+                'url' => home_url(),
+            ], 15, function ($decoded) {
+                return isset($decoded['slug']) && $decoded['slug'] === 'cloudtart-support-connector';
+            });
             $is_connector = is_array($data) && isset($data['slug']) && $data['slug'] === 'cloudtart-support-connector';
             $package = $is_connector && !empty($data['download_url']) ? (string) $data['download_url'] : '';
             $host = strtolower((string) wp_parse_url($package, PHP_URL_HOST));
